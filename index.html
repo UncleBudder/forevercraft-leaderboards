@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-zmWad0TdjVuhnQnczpBLJO5kIrLEG9qdNL5OiNa/b68='; style-src 'sha256-c8mBJu91A8BpyCegpzJjxvq23dlKPeUTYLyWgerJvVA='; connect-src https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-vGspxUxyy/N95Gdjd5ZZFBFo2e6oNKf+ODh8bwbrfhk='; style-src 'sha256-c8mBJu91A8BpyCegpzJjxvq23dlKPeUTYLyWgerJvVA='; connect-src https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'">
 <meta name="forevercraft-report-url" content="https://raw.githubusercontent.com/UncleBudder/forevercraft-leaderboards/data/report.json">
 <title>Forevercraft | Leaderboards</title><style>:root{color-scheme:dark;--bg:#111b15;--panel:#1b2920;--accent:#a9d58b;--muted:#a8b8ab;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#ebf3ed}header{padding:1.25rem max(1.5rem,calc((100% - 1100px)/2));display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3d5142}header strong{font-size:1.4rem;color:var(--accent)}header span{display:block;color:var(--muted);font-size:.8rem}header p{font-size:.85rem;color:var(--muted)}main{max-width:1100px;margin:auto;padding:2rem 1.5rem}h1{font-size:2.2rem;margin:0 0 1rem}h2{font-size:1.15rem;margin-top:0}.filters{display:grid;grid-template-columns:1fr 2fr 2fr 1fr;gap:.75rem;margin:1rem 0}label{display:flex;flex-direction:column;gap:.35rem;color:var(--muted);font-size:.8rem}input,select{border:1px solid #45604b;background:#18271c;color:#edf4ef;padding:.75rem;border-radius:.35rem;min-width:0;width:100%}section{background:var(--panel);padding:1.25rem;border:1px solid #384e3f;border-radius:.6rem;margin-bottom:1rem;overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:.8rem;border-bottom:1px solid #34463a}th{font-size:.8rem;color:var(--muted)}td:first-child{color:var(--accent);font-weight:600}#details p{border-bottom:1px solid #34463a;padding:.5rem;margin:0}.profile-stat{max-height:25rem;overflow:auto}#profile{max-width:18rem}@media(max-width:700px){.filters{grid-template-columns:1fr 1fr}header{align-items:flex-start}main{padding:1rem}} 
 
@@ -109,7 +109,8 @@ const LeaderboardModel=(()=>{
     return (report.snapshot_source==='saved_files'?'Saved-file sample as of ':'Snapshot as of ')+new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Boise'}).format(date)+' MT';
   }
   function metricOptions(ids,query,previous,limit=250){
-    const q=String(query).trim().toLowerCase(),matches=ids.filter(id=>label(id).toLowerCase().includes(q)||id.toLowerCase().includes(q));
+    const tokens=String(query).toLowerCase().split(/[\s·:/_]+/).filter(Boolean);
+    const matches=ids.filter(id=>{const text=(label(id)+' '+id).toLowerCase().replace(/[·:/_]+/g,' ');return tokens.every(token=>text.includes(token));});
     const shown=matches.slice(0,limit);
     if(matches.includes(previous)&&!shown.includes(previous)){shown[shown.length-1]=previous;}
     return {shown,total:matches.length};
@@ -184,9 +185,10 @@ function options(){
   const kind=$('kind').value,q=$('search').value.trim().toLowerCase(),previous=$('metric').value;
   if(kind==='collections'||kind==='awards')$('season').value='lifetime';
   const ids=kind==='adv'?['overall',...data.advancement_ids]:kind==='collections'?(data.collection_catalog?['collection:overall',...Object.keys(data.collection_catalog).map(k=>'collection:'+k)]:[]):kind==='awards'?(data.verified_awards?.metrics??[]).map(id=>'award:'+id):data.stat_ids;
-  const {shown,total}=metricOptions(ids,q,previous);
+  const preferred=previous||(!q&&kind==='stats'&&ids.includes('custom/minecraft:play_time')?'custom/minecraft:play_time':'');
+  const {shown,total}=metricOptions(ids,q,preferred);
   $('metric').replaceChildren(...shown.map(id=>opt(id,label(id))));
-  if(shown.includes(previous))$('metric').value=previous;
+  if(shown.includes(preferred))$('metric').value=preferred;
   $('metric-count').textContent=shown.length<total?'Showing '+shown.length+' of '+total.toLocaleString('en-US')+' records. Search to narrow.':total.toLocaleString('en-US')+' records';
   render();
 }
